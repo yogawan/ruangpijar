@@ -18,14 +18,38 @@ import {
   type Personalization,
 } from "@/lib/personalization-labels";
 import { restartTours } from "@/lib/tour";
+import { shortenAddress, signWalletLinkMessage } from "@/lib/wallet-client";
 
-// Shape returned by GET /api/me. passwordHash and googleId are select:false
-// server side, so they never reach the client.
+// Shape returned by GET /api/me. passwordHash, googleId and the wallet-link
+// nonce fields are select:false server side, so they never reach the client.
+// evmWalletAddress has no schema default (see models/User.ts — a stored
+// `null` would still occupy the sparse unique index), so it's simply absent
+// from the response until a wallet is linked, not `null`.
 type Me = {
   name: string;
   email: string;
   avatarUrl: string | null;
+  evmWalletAddress?: string;
   createdAt: string;
+};
+
+// Shape returned by GET /api/achievements — status is computed live from
+// currentStreak server-side, not stored, so this is always fresh.
+type AchievementStatus = "locked" | "eligible" | "claimed";
+
+type AchievementTier = {
+  tier: number;
+  key: string;
+  label: string;
+  threshold: number;
+  status: AchievementStatus;
+  earnedAt: string | null;
+  txHash: string | null;
+};
+
+type Achievements = {
+  currentStreak: number;
+  tiers: AchievementTier[];
 };
 
 type Section = "account" | "preferences";
@@ -76,6 +100,11 @@ export default function ProfilePage() {
   // Object URL of a just-picked file, while the crop step is open.
   const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<Personalization | null>(null);
+  const [achievements, setAchievements] = useState<Achievements | null>(null);
+  const [walletConnecting, setWalletConnecting] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [claimingTier, setClaimingTier] = useState<number | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Each section saves to its own endpoint, so pending and saved state are
   // tracked per section rather than for the page as a whole.
@@ -87,31 +116,39 @@ export default function ProfilePage() {
 
     async function load() {
       try {
-        const [meResponse, prefResponse] = await Promise.all([
-          fetch("/api/me"),
-          fetch("/api/personalization"),
-        ]);
+        const [meResponse, prefResponse, achievementsResponse] =
+          await Promise.all([
+            fetch("/api/me"),
+            fetch("/api/personalization"),
+            fetch("/api/achievements"),
+          ]);
 
-        if (meResponse.status === 401 || prefResponse.status === 401) {
+        if (
+          meResponse.status === 401 ||
+          prefResponse.status === 401 ||
+          achievementsResponse.status === 401
+        ) {
           router.replace("/auth/login");
           return;
         }
 
-        if (!meResponse.ok || !prefResponse.ok) {
+        if (!meResponse.ok || !prefResponse.ok || !achievementsResponse.ok) {
           if (active) setError(LOAD_ERROR);
           return;
         }
 
-        const [meData, prefData] = (await Promise.all([
+        const [meData, prefData, achievementsData] = (await Promise.all([
           meResponse.json(),
           prefResponse.json(),
-        ])) as [Me, Personalization];
+          achievementsResponse.json(),
+        ])) as [Me, Personalization, Achievements];
 
         if (!active) return;
 
         setMe(meData);
         setAvatarUrl(meData.avatarUrl);
         setPreferences(editablePersonalization(prefData));
+        setAchievements(achievementsData);
       } catch {
         if (active) setError(NETWORK_ERROR);
       }
@@ -244,7 +281,103 @@ export default function ProfilePage() {
     );
   }
 
-  if (!me || !preferences) {
+  async function handleConnectWallet() {
+    setWalletError(null);
+    setWalletConnecting(true);
+
+    try {
+      const nonceResponse = await fetch("/api/wallet/nonce", {
+        method: "POST",
+      });
+
+      if (nonceResponse.status === 401) {
+        router.replace("/auth/login");
+        return;
+      }
+
+      if (!nonceResponse.ok) {
+        const data = await nonceResponse.json().catch(() => null);
+        setWalletError(
+          data?.error ?? "Gagal memulai koneksi wallet. Coba lagi.",
+        );
+        return;
+      }
+
+      const { message } = (await nonceResponse.json()) as { message: string };
+      const { address, signature } = await signWalletLinkMessage(message);
+
+      const verifyResponse = await fetch("/api/wallet/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, signature }),
+      });
+
+      if (verifyResponse.status === 401) {
+        router.replace("/auth/login");
+        return;
+      }
+
+      if (!verifyResponse.ok) {
+        const data = await verifyResponse.json().catch(() => null);
+        setWalletError(
+          data?.error ?? "Wallet belum berhasil terhubung. Coba lagi.",
+        );
+        return;
+      }
+
+      const verified = (await verifyResponse.json()) as {
+        evmWalletAddress: string;
+      };
+      setMe((current) =>
+        current
+          ? { ...current, evmWalletAddress: verified.evmWalletAddress }
+          : current,
+      );
+    } catch (walletException) {
+      setWalletError(
+        walletException instanceof Error
+          ? walletException.message
+          : "Tidak bisa terhubung ke wallet.",
+      );
+    } finally {
+      setWalletConnecting(false);
+    }
+  }
+
+  async function handleClaim(tier: number) {
+    setClaimError(null);
+    setClaimingTier(tier);
+
+    try {
+      const response = await fetch("/api/achievements/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier }),
+      });
+
+      if (response.status === 401) {
+        router.replace("/auth/login");
+        return;
+      }
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        setClaimError(
+          data?.error ?? "Klaim belum berhasil. Coba lagi sebentar lagi.",
+        );
+        return;
+      }
+
+      const refreshed = await fetch("/api/achievements");
+      if (refreshed.ok) setAchievements(await refreshed.json());
+    } catch {
+      setClaimError("Tidak bisa terhubung ke server. Periksa koneksimu.");
+    } finally {
+      setClaimingTier(null);
+    }
+  }
+
+  if (!me || !preferences || !achievements) {
     return (
       <>
         <NavbarGlobal variant="app" />
@@ -517,6 +650,92 @@ export default function ProfilePage() {
               ) : null}
             </div>
           </form>
+
+          {/* Lencana Pencapaian — GET /api/achievements, wallet-link via
+              POST /api/wallet/nonce + /api/wallet/verify, klaim via
+              POST /api/achievements/claim. Badge-nya soulbound di kontrak
+              (lihat HANDOFF_NEXTJS.md), jadi sengaja tidak ada UI
+              transfer/kirim di sini — akan selalu revert on-chain. */}
+          <section
+            data-tour="profile-achievements"
+            className={`mt-4 ${SECTION_CLASS}`}
+          >
+            <h2 className="text-sm font-medium">Lencana Pencapaian</h2>
+
+            <p className={`mt-2 ${HINT_CLASS}`}>
+              Klaim lencana NFT di BNB Smart Chain Testnet setiap kali streak
+              check-in-mu menembus 7, 30, atau 90 hari.
+            </p>
+
+            {walletError ? (
+              <p role="alert" className={`mt-3 ${ALERT_CLASS}`}>
+                {walletError}
+              </p>
+            ) : null}
+
+            {me.evmWalletAddress ? (
+              <p className={`mt-4 ${HINT_CLASS}`}>
+                Wallet terhubung:{" "}
+                <span className="font-medium text-foreground">
+                  {shortenAddress(me.evmWalletAddress)}
+                </span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConnectWallet}
+                disabled={walletConnecting}
+                className={`mt-4 ${OUTLINE_BUTTON_CLASS}`}
+              >
+                {walletConnecting ? "Menghubungkan…" : "Hubungkan wallet"}
+              </button>
+            )}
+
+            {claimError ? (
+              <p role="alert" className={`mt-3 ${ALERT_CLASS}`}>
+                {claimError}
+              </p>
+            ) : null}
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {achievements.tiers.map((tierItem) => (
+                <div
+                  key={tierItem.tier}
+                  className="rounded-xl border border-border p-4 text-center"
+                >
+                  <p className="text-sm font-medium">{tierItem.label}</p>
+
+                  <p className={`mt-1 ${HINT_CLASS}`}>
+                    {tierItem.status === "claimed"
+                      ? "Sudah diklaim"
+                      : tierItem.status === "eligible"
+                        ? "Siap diklaim"
+                        : `${achievements.currentStreak}/${tierItem.threshold} hari`}
+                  </p>
+
+                  {tierItem.status === "claimed" && tierItem.txHash ? (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${tierItem.txHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 block text-xs font-medium text-primary hover:underline"
+                    >
+                      Lihat di BscScan
+                    </a>
+                  ) : tierItem.status === "eligible" ? (
+                    <button
+                      type="button"
+                      onClick={() => handleClaim(tierItem.tier)}
+                      disabled={!me.evmWalletAddress || claimingTier !== null}
+                      className="mt-3 w-full rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {claimingTier === tierItem.tier ? "Memproses…" : "Klaim"}
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </section>
 
           {/* Panduan — the only way back into the walk-through once it has
               been finished or skipped, which is what keeps it from showing
