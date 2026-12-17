@@ -1,17 +1,115 @@
 {
-  "version": 1,
   "skills": {
     "atomic-commits": {
-      "source": "nullswan/atomic-commits",
-      "sourceType": "github",
+      "computedHash": "c21ef9d075bf25583338c5a43c934014bc50bddfc3c7e5ca810890843bfb8602",
       "skillPath": "atomic-commits/SKILL.md",
-      "computedHash": "1a33316f72a82ec592abdbac125a5f4aeb5ea82b2d016c374f67ecd4e7c3bf88"
+      "source": "nullswan/atomic-commits",
+      "sourceType": "github"
+    },
+    "bnbagent-studio": {
+      "commit": "588177ca70ab7970a7e2711ac516f897fd381ca8",
+      "computedHash": "bb73b7b026ba48e45d7758b322c4a5e075fabcf4a83c671785acb6fe66d2d444",
+      "skillPath": "plugins/bnbagent-studio/skills/bnbagent-studio/SKILL.md",
+      "source": "bnb-chain/bnbchain-skills",
+      "sourceType": "github"
+    },
+    "bnbchain-mcp": {
+      "commit": "588177ca70ab7970a7e2711ac516f897fd381ca8",
+      "computedHash": "95bec24014b84bb651f33c50c9c5dfc727917e8468e4e242b72557a57b1e8a7d",
+      "skillPath": "skills/bnbchain-mcp-skill/SKILL.md",
+      "source": "bnb-chain/bnbchain-skills",
+      "sourceType": "github"
+    },
+    "develop-secure-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "9ef589f59b2c7f8ddc3d1173e2e3301ca45525503d428a5853d461ea4959d270",
+      "skillPath": "skills/develop-secure-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "migrate-defender-to-cre": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "0f20dc537140dba6e2df673bb460a728f118543c04c7551dea13069fea0832ef",
+      "skillPath": "skills/migrate-defender-to-cre/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "review-sui-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "626e6350dce472ab439c16b56c22275e5b295dfd41b80eb3e3f7de2e6a59c939",
+      "skillPath": "skills/review-sui-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
     },
     "scalar-docs": {
-      "source": "scalar/scalar",
-      "sourceType": "github",
+      "computedHash": "38fa5ed09a797d06baecc9d9a4b3e3a55409ab5c28bdfdf017852174751e18ed",
       "skillPath": ".agents/skills/scalar-docs/SKILL.md",
-      "computedHash": "13307156d2fc92d5fe8ab4899dcd06bf2e33d6fb2c714c821d50f59eea9f6c34"
+      "source": "scalar/scalar",
+      "sourceType": "github"
+    },
+    "setup-cairo-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "d9f91dd5e0f4e61b6ceb4548e7a2c662223989379386e59b9400cbcda3c9c37e",
+      "skillPath": "skills/setup-cairo-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "setup-solidity-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "6a27b146169cd86aa35002358020a28b5b0fcc59c9fc48dfe8e0f72e10b8bd2b",
+      "skillPath": "skills/setup-solidity-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "setup-stellar-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "07c65793508f3820012c6ce22f64e0136923bcae5674cada7a25c1f654a368c0",
+      "skillPath": "skills/setup-stellar-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "setup-stylus-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "4a75cf270350789b35aaf1fe683e8cfeb4335ed9b0022d708dcd8f9d5848ccbf",
+      "skillPath": "skills/setup-stylus-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "setup-sui-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "6691a7529a94cfe2cbdfa3503ff39c11eb28425138fe874f20cf91845fd85582",
+      "skillPath": "skills/setup-sui-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "upgrade-cairo-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "4f8c9d7a4b7ff9a27ab90d3717943e2701c531022b2006a1f33c3f504c14e3e7",
+      "skillPath": "skills/upgrade-cairo-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "upgrade-solidity-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "d3874ddd1a9f74fa0749eb43f0a8aa3cd6b7b0ca89ebec96f71878ad403b6189",
+      "skillPath": "skills/upgrade-solidity-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "upgrade-stellar-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "71cebaec1a3fe3465b42a7ace8099cc5e9d130a1ec0b0371ea897db81363892b",
+      "skillPath": "skills/upgrade-stellar-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
+    },
+    "upgrade-stylus-contracts": {
+      "commit": "f82d2d95880076cac83b8d3ee1bfe48defec0aff",
+      "computedHash": "94e994e6b21b06d0cae320fe559f052ecb2e7f48c7a50831f9fbdebcb6c9a46d",
+      "skillPath": "skills/upgrade-stylus-contracts/SKILL.md",
+      "source": "OpenZeppelin/openzeppelin-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
