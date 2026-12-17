@@ -4,9 +4,9 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --require ./scripts/node-http-headers-compat.cjs ./node_modules/next/dist/bin/next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node --require ./scripts/node-http-headers-compat.cjs ./node_modules/next/dist/bin/next start",
     "lint": "biome check",
     "format": "biome format --write"
   },
